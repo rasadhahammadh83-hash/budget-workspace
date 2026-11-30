@@ -1,0 +1,2701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinLedger Pro - Smart Budget & Expense</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-base: #070c16;
+      --bg-surface: #0e1626;
+      --bg-elevated: #152036;
+      --bg-input: #0a101d;
+      --border: #23324d;
+      --border-active: #3b82f6;
+      --text-main: #f1f5f9;
+      --text-muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --income: #10b981;
+      --income-soft: rgba(16, 185, 129, 0.14);
+      --expense: #ef4444;
+      --expense-soft: rgba(239, 68, 68, 0.14);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top right, #132342 0%, var(--bg-base) 52%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      letter-spacing: 0.2px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 11px 13px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-control:focus {
+      border-color: var(--border-active);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    .form-control[readonly] {
+      background: #0d1524;
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .btn {
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 11px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #2563eb;
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+    }
+
+    .logout-plain-link {
+      background: none;
+      border: none;
+      color: #ef4444;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 6px;
+      cursor: pointer;
+      width: 100%;
+      margin-top: auto;
+    }
+
+    .logout-plain-link:hover {
+      color: #f87171;
+    }
+
+    /* ---------------- CUSTOM DARK SELECT DROPDOWN ---------------- */
+    .custom-select {
+      position: relative;
+      user-select: none;
+    }
+
+    .custom-select-trigger {
+      width: 100%;
+      padding: 11px 13px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .custom-select.open .custom-select-trigger {
+      border-color: var(--border-active);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    .custom-select-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-active);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow);
+      max-height: 230px;
+      overflow-y: auto;
+      z-index: 75;
+    }
+
+    .custom-select.open .custom-select-menu {
+      display: block;
+    }
+
+    .custom-select-option {
+      padding: 10px 13px;
+      font-size: 13.5px;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(35, 50, 77, 0.45);
+    }
+
+    .custom-select-option:last-child {
+      border-bottom: none;
+    }
+
+    .custom-select-option:hover {
+      background: var(--accent-soft);
+      color: #93c5fd;
+    }
+
+    .custom-select-option.selected {
+      background: rgba(59, 130, 246, 0.22);
+      color: #60a5fa;
+      font-weight: 600;
+    }
+
+    .custom-select-option.manual-cat-opt {
+      color: #60a5fa;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    /* ---------------- CUSTOM DARK CALENDAR PICKER ---------------- */
+    .date-picker-wrap {
+      position: relative;
+      user-select: none;
+    }
+
+    .date-trigger {
+      width: 100%;
+      padding: 11px 13px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .date-picker-wrap.open .date-trigger {
+      border-color: var(--border-active);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    .calendar-popover {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-active);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      z-index: 80;
+    }
+
+    .date-picker-wrap.open .calendar-popover {
+      display: block;
+    }
+
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .cal-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .cal-nav-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .cal-nav-btn:hover {
+      border-color: var(--accent);
+      color: #93c5fd;
+    }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .cal-day {
+      height: 34px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cal-day:hover:not(.empty) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .cal-day.selected {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .cal-day.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    /* ---------------- AUTH SCREEN ---------------- */
+    #authScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .auth-header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .auth-profile-preview {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      background: var(--bg-elevated);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 24px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+
+    .auth-profile-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .auth-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .auth-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .error-text {
+      color: #f87171;
+      font-size: 12px;
+      margin-top: 8px;
+      min-height: 18px;
+    }
+
+    .auth-switch {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .auth-switch button {
+      background: none;
+      border: none;
+      color: #60a5fa;
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    /* Searchable Official Country Picker */
+    .country-picker {
+      position: relative;
+    }
+
+    .country-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-active);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow);
+      z-index: 120;
+      overflow: hidden;
+    }
+
+    .country-dropdown.open {
+      display: block;
+    }
+
+    .country-search-wrap {
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface);
+    }
+
+    .country-search-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .country-list {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .country-item {
+      padding: 9px 12px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(35, 50, 77, 0.45);
+    }
+
+    .country-item:last-child {
+      border-bottom: none;
+    }
+
+    .country-item:hover {
+      background: var(--accent-soft);
+      color: #93c5fd;
+    }
+
+    .country-curr-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    /* ---------------- APP SHELL ---------------- */
+    #appShell {
+      display: none;
+      padding-bottom: 88px;
+    }
+
+    .app-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 14px 24px;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* Dashboard Profile Card */
+    .identity-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+    }
+
+    .profile-avatar-box {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 18px;
+      color: #93c5fd;
+    }
+
+    .profile-avatar-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .greeting-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: #60a5fa;
+      margin-bottom: 2px;
+    }
+
+    .user-display-name {
+      font-size: 17.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .user-meta-line {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* KPI Layout + Interactive Tap Details */
+    .kpi-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-top-wide {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .kpi-top-wide:hover {
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+
+    .kpi-bottom-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-sub-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 14px;
+      min-width: 0;
+      transition: border-color 0.2s;
+    }
+
+    .kpi-sub-box.clickable {
+      cursor: pointer;
+    }
+
+    .kpi-sub-box.clickable:hover {
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+
+    .kpi-title {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-amount-lg {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .kpi-amount-md {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    @media (min-width: 640px) {
+      .kpi-amount-md {
+        font-size: 21px;
+      }
+    }
+
+    .amount-income { color: var(--income); }
+    .amount-expense { color: var(--expense); }
+    .amount-balance { color: #60a5fa; }
+
+    .kpi-breakdown-box {
+      display: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .kpi-breakdown-box.open {
+      display: block;
+    }
+
+    .kpi-breakdown-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .kpi-line-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .kpi-line-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      padding: 5px 8px;
+      background: var(--bg-input);
+      border-radius: 7px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .kpi-line-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .kpi-line-date {
+      color: var(--text-muted);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .kpi-line-cat {
+      color: var(--text-main);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-line-amt {
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Add Entry Initial Type Buttons + Expandable Form */
+    .entry-type-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .type-choice-btn {
+      padding: 13px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .type-choice-btn.income-btn {
+      color: var(--income);
+    }
+
+    .type-choice-btn.income-btn.active,
+    .type-choice-btn.income-btn:hover {
+      background: var(--income-soft);
+      border-color: var(--income);
+    }
+
+    .type-choice-btn.expense-btn {
+      color: var(--expense);
+    }
+
+    .type-choice-btn.expense-btn.active,
+    .type-choice-btn.expense-btn:hover {
+      background: var(--expense-soft);
+      border-color: var(--expense);
+    }
+
+    #addEntryFieldsWrap {
+      display: none;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    #addEntryFieldsWrap.open {
+      display: block;
+    }
+
+    .dash-split {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .dash-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .panel-heading {
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+
+    .chart-box-lg {
+      position: relative;
+      height: 300px;
+      width: 100%;
+    }
+
+    /* ---------------- ACTIVITY EQUAL-SIZE BOX CARDS ---------------- */
+    .activity-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .tx-card {
+      position: relative;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 44px 14px 14px;
+      height: 88px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.2s;
+    }
+
+    .tx-card:hover {
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+
+    .tx-date-row {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .tx-main-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .tx-left-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .tx-category-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-amount-val {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .pill-income {
+      background: var(--income-soft);
+      color: var(--income);
+    }
+
+    .pill-expense {
+      background: var(--expense-soft);
+      color: var(--expense);
+    }
+
+    .three-dots-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .three-dots-btn:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border);
+      color: var(--text-main);
+    }
+
+    .card-action-menu {
+      display: none;
+      position: absolute;
+      top: 42px;
+      right: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-active);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow);
+      z-index: 40;
+      min-width: 125px;
+      overflow: hidden;
+    }
+
+    .card-action-menu.open {
+      display: block;
+    }
+
+    .card-action-item {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 9px 12px;
+      color: #f87171;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      text-align: left;
+    }
+
+    .card-action-item:hover {
+      background: var(--expense-soft);
+    }
+
+    /* ---------------- SETTINGS PORTRAIT RIGHT-HALF DRAWER & FULL-SCREEN SLIDE ---------------- */
+    .settings-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 16, 0.72);
+      z-index: 90;
+      justify-content: flex-end;
+      align-items: stretch;
+      backdrop-filter: blur(4px);
+    }
+
+    .settings-overlay.open {
+      display: flex;
+    }
+
+    .settings-sheet {
+      width: 56vw;
+      min-width: 245px;
+      max-width: 340px;
+      height: 100vh;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border-active);
+      padding: 18px 14px 24px;
+      box-shadow: -16px 0 40px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      transition: width 0.28s ease, max-width 0.28s ease, padding 0.28s ease;
+      overflow-y: auto;
+    }
+
+    .settings-sheet.full-slide {
+      width: 100vw;
+      max-width: 100vw;
+      border-left: none;
+      padding: 18px 18px 28px;
+    }
+
+    .sheet-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .sheet-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-arrow-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .back-arrow-btn:hover {
+      border-color: var(--accent);
+      color: #60a5fa;
+    }
+
+    #settingsMenuView {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .settings-menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .settings-option-btn {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 12px;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      text-align: left;
+    }
+
+    .settings-option-btn:hover {
+      border-color: var(--accent);
+      background: var(--bg-elevated);
+    }
+
+    .settings-option-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .settings-detail-view {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .settings-detail-view.active {
+      display: flex;
+    }
+
+    .trash-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .trash-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-restore {
+      background: var(--income-soft);
+      color: var(--income);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-perm-del {
+      background: var(--expense-soft);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ---------------- MODALS ---------------- */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.85);
+      z-index: 130;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    /* ---------------- BOTTOM NAVIGATION BAR (NO EMOJIS) ---------------- */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 66px;
+      background: rgba(14, 22, 38, 0.96);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 80;
+    }
+
+    .nav-btn {
+      flex: 1;
+      height: 100%;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: color 0.2s;
+      position: relative;
+    }
+
+    .nav-btn svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+    }
+
+    .nav-btn.active {
+      color: #60a5fa;
+    }
+
+    .nav-btn.active::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 36px;
+      height: 2.5px;
+      background: var(--accent);
+      border-radius: 0 0 4px 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== AUTHENTICATION SCREEN ==================== -->
+  <div id="authScreen">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-profile-preview" id="authAvatarBox">FL</div>
+        <div class="auth-title" id="authTitle">Sign In</div>
+        <div class="auth-subtitle" id="authSubtitle">Access your personal budget workspace</div>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="field-group">
+          <label class="form-label" for="loginUsername">Username</label>
+          <input type="text" id="loginUsername" class="form-control" placeholder="Enter your username" required />
+        </div>
+        <div class="field-group">
+          <label class="form-label" for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" class="form-control" placeholder="Enter your password" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Login</button>
+        <div id="loginError" class="error-text"></div>
+
+        <div class="auth-switch">
+          Not registered yet? <button type="button" onclick="switchAuthMode('register')">Register now</button>
+        </div>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
+        <div class="field-group">
+          <label class="form-label" for="regProfileInput">Profile Photo</label>
+          <input type="file" id="regProfileInput" class="form-control" accept="image/*" onchange="previewAuthPhoto(event)" />
+        </div>
+
+        <div class="field-group">
+          <label class="form-label" for="regUsername">Username</label>
+          <input type="text" id="regUsername" class="form-control" placeholder="Choose a username" oninput="updateAuthInitials()" required />
+        </div>
+
+        <div class="field-group">
+          <label class="form-label" for="regPassword">Password</label>
+          <input type="password" id="regPassword" class="form-control" placeholder="Create a password" required />
+        </div>
+
+        <div class="field-group">
+          <label class="form-label">Country</label>
+          <div class="country-picker" id="regCountryPicker">
+            <input type="text" id="regCountryDisplay" class="form-control" placeholder="Select country" readonly onclick="toggleCountryDropdown('reg')" required />
+            <div class="country-dropdown" id="regCountryDropdown">
+              <div class="country-search-wrap">
+                <input type="text" class="country-search-input" id="regCountrySearch" placeholder="Search country..." oninput="filterCountries('reg')" />
+              </div>
+              <div class="country-list" id="regCountryList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="form-label" for="regCurrency">Currency</label>
+          <input type="text" id="regCurrency" class="form-control" placeholder="Auto-selected from country" readonly />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;">Register</button>
+        <div id="registerError" class="error-text"></div>
+
+        <div class="auth-switch">
+          Already have an account? <button type="button" onclick="switchAuthMode('login')">Back to Login</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+  <div id="appShell">
+    <div class="app-container">
+
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="view-dashboard" class="view-section active">
+        <div class="identity-card">
+          <div class="profile-avatar-box" id="dashAvatarBox">FL</div>
+          <div>
+            <div class="greeting-text" id="timeGreeting">Good Morning</div>
+            <div class="user-display-name" id="dashUsername">User</div>
+            <div class="user-meta-line">
+              <span>Country: <strong id="dashCountry" style="color:#e2e8f0;">-</strong></span>
+              <span>Currency: <strong id="dashCurrency" style="color:#93c5fd;">-</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Boxes + Tap Breakdown -->
+        <div class="kpi-stack">
+          <div class="kpi-top-wide" onclick="toggleKpiBreakdown('income')">
+            <div class="kpi-title">
+              <span>Total Income</span>
+              <span style="font-size:11px; color:#60a5fa;">Tap for details</span>
+            </div>
+            <div class="kpi-amount-lg amount-income" id="kpiIncome">0.00</div>
+          </div>
+
+          <div class="kpi-bottom-pair">
+            <div class="kpi-sub-box clickable" onclick="toggleKpiBreakdown('expense')">
+              <div class="kpi-title">
+                <span>Total Expense</span>
+              </div>
+              <div class="kpi-amount-md amount-expense" id="kpiExpense">0.00</div>
+            </div>
+            <div class="kpi-sub-box">
+              <div class="kpi-title">
+                <span>Net Balance</span>
+              </div>
+              <div class="kpi-amount-md amount-balance" id="kpiBalance">0.00</div>
+            </div>
+          </div>
+
+          <div class="kpi-breakdown-box" id="kpiBreakdownBox">
+            <div class="kpi-breakdown-head">
+              <span id="kpiBreakdownTitle">Income Records</span>
+              <button type="button" style="background:none; border:none; color:#93c5fd; font-size:11.5px; cursor:pointer; font-weight:600;" onclick="closeKpiBreakdown()">Close</button>
+            </div>
+            <div class="kpi-line-list" id="kpiBreakdownList"></div>
+          </div>
+        </div>
+
+        <div class="dash-split">
+          <!-- ADD ENTRY -->
+          <div class="card-panel">
+            <div class="panel-header">
+              <div class="panel-heading">Add Entry</div>
+            </div>
+
+            <div class="entry-type-buttons">
+              <button type="button" class="type-choice-btn income-btn" id="btnSelectIncome" onclick="toggleEntryFormForType('income')">Income</button>
+              <button type="button" class="type-choice-btn expense-btn" id="btnSelectExpense" onclick="toggleEntryFormForType('expense')">Expense</button>
+            </div>
+
+            <div id="addEntryFieldsWrap">
+              <form id="addEntryForm" onsubmit="addEntry(event)" novalidate>
+                <input type="hidden" id="entryType" value="" />
+
+                <div class="field-group">
+                  <label class="form-label">Date</label>
+                  <div class="date-picker-wrap" id="entryDatePicker">
+                    <div class="date-trigger" onclick="toggleCalendar()">
+                      <span id="entryDateText">Select Date</span>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                      </svg>
+                    </div>
+                    <div class="calendar-popover" id="calendarPopover">
+                      <div class="cal-header">
+                        <button type="button" class="cal-nav-btn" onclick="changeCalMonth(-1)">‹</button>
+                        <div class="cal-title" id="calMonthYear">December 2026</div>
+                        <button type="button" class="cal-nav-btn" onclick="changeCalMonth(1)">›</button>
+                      </div>
+                      <div class="cal-weekdays">
+                        <div>Su</div><div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div>
+                      </div>
+                      <div class="cal-days" id="calDaysGrid"></div>
+                    </div>
+                  </div>
+                  <input type="hidden" id="entryDateValue" />
+                </div>
+
+                <div class="field-group">
+                  <label class="form-label">Category</label>
+                  <div class="custom-select" id="categoryCustomSelect">
+                    <div class="custom-select-trigger" onclick="toggleCustomDropdown('categoryCustomSelect')">
+                      <span id="categorySelectedLabel">Select Category</span>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                    <div class="custom-select-menu" id="categoryMenuList"></div>
+                  </div>
+                  <input type="hidden" id="entryCategory" value="" />
+                </div>
+
+                <div class="field-group">
+                  <label class="form-label" for="entryAmount">Amount</label>
+                  <input type="number" id="entryAmount" class="form-control" step="0.01" min="0.01" placeholder="0.00" />
+                </div>
+
+                <div class="field-group">
+                  <label class="form-label" for="entryNote">Note</label>
+                  <input type="text" id="entryNote" class="form-control" placeholder="Optional description" />
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%;">Add</button>
+                <div id="entryErrorText" class="error-text"></div>
+              </form>
+            </div>
+          </div>
+
+          <div class="card-panel">
+            <div class="panel-header">
+              <div class="panel-heading">Overview Bar Graph</div>
+            </div>
+            <div class="chart-box-lg">
+              <canvas id="dashBarChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: ACTIVITY -->
+      <section id="view-transactions" class="view-section">
+        <div class="card-panel">
+          <div class="panel-header">
+            <div class="panel-heading">Activity</div>
+          </div>
+          <div class="activity-list" id="activityCardsContainer"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: GRAPH -->
+      <section id="view-graph" class="view-section">
+        <div class="card-panel">
+          <div class="panel-header">
+            <div class="panel-heading">Income & Expense Bar Graph</div>
+          </div>
+          <div class="chart-box-lg" style="height:400px;">
+            <canvas id="fullBarChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS PORTRAIT HALF-WIDTH DRAWER & FULL-SLIDE ==================== -->
+  <div class="settings-overlay" id="settingsOverlay" onclick="handleOverlayClick(event)">
+    <div class="settings-sheet" id="settingsSheet">
+
+      <!-- STEP 1: HALF-WIDTH RIGHT PORTRAIT DRAWER -->
+      <div id="settingsMenuView">
+        <div class="sheet-topbar">
+          <div class="panel-heading">Settings</div>
+          <button type="button" class="btn btn-secondary" style="padding:5px 10px; font-size:11.5px;" onclick="closeSettingsSheet()">Close</button>
+        </div>
+
+        <div class="settings-menu-list">
+          <button type="button" class="settings-option-btn" onclick="openSettingsDetail('detailEditProfile', 'Edit Profile')">
+            <span class="settings-option-left">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
+              <span>Edit Profile</span>
+            </span>
+            <span style="color:#8b9bb4; font-size:15px;">›</span>
+          </button>
+
+          <button type="button" class="settings-option-btn" onclick="openSettingsDetail('detailRegion', 'Country & Currency')">
+            <span class="settings-option-left">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+              </svg>
+              <span>Country & Currency</span>
+            </span>
+            <span style="color:#8b9bb4; font-size:15px;">›</span>
+          </button>
+
+          <button type="button" class="settings-option-btn" onclick="openSettingsDetail('detailTrash', 'Trash')">
+            <span class="settings-option-left">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+              </svg>
+              <span>Trash</span>
+            </span>
+            <span id="trashBadgeCount" style="color:#f87171; font-size:12px; font-weight:700;">0</span>
+          </button>
+        </div>
+
+        <button type="button" class="logout-plain-link" onclick="logoutUser()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span>Logout</span>
+        </button>
+      </div>
+
+      <!-- STEP 2: FULL-SLIDE SUBPAGES WITH BACK ARROW -->
+      <div id="settingsDetailWrapper" style="display:none; flex-direction:column; flex:1;">
+        <div class="sheet-topbar">
+          <div class="sheet-title-row">
+            <button type="button" class="back-arrow-btn" onclick="backToSettingsMenu()" aria-label="Back">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+              </svg>
+            </button>
+            <div class="panel-heading" id="settingsDetailTitle">Edit Profile</div>
+          </div>
+        </div>
+
+        <!-- DETAIL 1: EDIT PROFILE -->
+        <div class="settings-detail-view" id="detailEditProfile">
+          <div class="auth-profile-preview" id="setAvatarPreview" style="margin-bottom:16px;">FL</div>
+
+          <div class="field-group">
+            <label class="form-label" for="setPhotoInput">Profile Photo</label>
+            <input type="file" id="setPhotoInput" class="form-control" accept="image/*" onchange="previewSettingsPhoto(event)" />
+          </div>
+
+          <div class="field-group">
+            <label class="form-label" for="setUsername">Username</label>
+            <input type="text" id="setUsername" class="form-control" />
+          </div>
+
+          <div class="field-group">
+            <label class="form-label" for="setPassword">Password</label>
+            <input type="password" id="setPassword" class="form-control" placeholder="Enter new or current password" />
+          </div>
+
+          <div id="profileSaveMsg" style="font-size:12px; color:#10b981; margin-bottom:10px; min-height:16px;"></div>
+          <button type="button" class="btn btn-primary" style="width:100%;" onclick="saveProfileSettings()">Save Profile</button>
+        </div>
+
+        <!-- DETAIL 2: COUNTRY & CURRENCY -->
+        <div class="settings-detail-view" id="detailRegion">
+          <div class="field-group">
+            <label class="form-label">Country</label>
+            <div class="country-picker" id="setCountryPicker">
+              <input type="text" id="setCountryDisplay" class="form-control" readonly onclick="toggleCountryDropdown('set')" />
+              <div class="country-dropdown" id="setCountryDropdown">
+                <div class="country-search-wrap">
+                  <input type="text" class="country-search-input" id="setCountrySearch" placeholder="Search country..." oninput="filterCountries('set')" />
+                </div>
+                <div class="country-list" id="setCountryList"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="form-label" for="setCurrency">Currency</label>
+            <input type="text" id="setCurrency" class="form-control" readonly />
+          </div>
+
+          <div id="regionSaveMsg" style="font-size:12px; color:#10b981; margin-bottom:10px; min-height:16px;"></div>
+          <button type="button" class="btn btn-primary" style="width:100%;" onclick="saveRegionSettings()">Update Country & Currency</button>
+        </div>
+
+        <!-- DETAIL 3: FULL-SLIDE TRASH LIST -->
+        <div class="settings-detail-view" id="detailTrash">
+          <div id="settingsTrashList"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== MANUAL CATEGORY NAME POPUP ==================== -->
+  <div class="modal-backdrop" id="manualCategoryModal">
+    <div class="modal-card">
+      <div class="panel-header" style="margin-bottom:10px;">
+        <div class="panel-heading">Custom Category</div>
+      </div>
+      <div class="field-group">
+        <label class="form-label" for="manualCategoryInput">Category Name</label>
+        <input type="text" id="manualCategoryInput" class="form-control" placeholder="Type category name" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmManualCategory();}" />
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" onclick="closeManualCategoryModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="confirmManualCategory()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PERMANENT DELETE CONFIRMATION POPUP ==================== -->
+  <div class="modal-backdrop" id="confirmDeleteModal">
+    <div class="modal-card">
+      <div class="panel-header" style="margin-bottom:8px;">
+        <div class="panel-heading" style="color:#f87171;">Permanent Delete</div>
+      </div>
+      <p style="font-size:13px; color:var(--text-muted); line-height:1.5; margin-bottom:18px;">
+        This record will be permanently removed from storage and cannot be restored.
+      </p>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" onclick="closeConfirmDeleteModal()">Cancel</button>
+        <button type="button" class="btn btn-perm-del" style="padding:10px 14px; font-size:13px;" onclick="confirmPermanentDelete()">Delete Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM NAVIGATION BAR (NO EMOJIS) ==================== -->
+  <nav class="bottom-nav" id="bottomNav" style="display:none;">
+    <button type="button" class="nav-btn active" data-target="view-dashboard" onclick="switchTab('view-dashboard', this, true)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Dashboard</span>
+    </button>
+
+    <button type="button" class="nav-btn" data-target="view-transactions" onclick="switchTab('view-transactions', this, true)">
+      <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1.5"/><circle cx="4" cy="12" r="1.5"/><circle cx="4" cy="18" r="1.5"/></svg>
+      <span>Activity</span>
+    </button>
+
+    <button type="button" class="nav-btn" data-target="view-graph" onclick="switchTab('view-graph', this, true)">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Graph</span>
+    </button>
+
+    <button type="button" class="nav-btn" id="settingsNavBtn" onclick="openSettingsSheet()">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+  <script>
+    const COUNTRIES = [
+      { name: "Afghanistan", code: "AFN", symbol: "؋" },
+      { name: "Albania", code: "ALL", symbol: "L" },
+      { name: "Algeria", code: "DZD", symbol: "د.ج" },
+      { name: "Argentina", code: "ARS", symbol: "$" },
+      { name: "Australia", code: "AUD", symbol: "A$" },
+      { name: "Austria", code: "EUR", symbol: "€" },
+      { name: "Bahrain", code: "BHD", symbol: ".د.ب" },
+      { name: "Bangladesh", code: "BDT", symbol: "৳" },
+      { name: "Belgium", code: "EUR", symbol: "€" },
+      { name: "Brazil", code: "BRL", symbol: "R$" },
+      { name: "Canada", code: "CAD", symbol: "C$" },
+      { name: "Chile", code: "CLP", symbol: "$" },
+      { name: "China", code: "CNY", symbol: "¥" },
+      { name: "Colombia", code: "COP", symbol: "$" },
+      { name: "Denmark", code: "DKK", symbol: "kr" },
+      { name: "Egypt", code: "EGP", symbol: "E£" },
+      { name: "Finland", code: "EUR", symbol: "€" },
+      { name: "France", code: "EUR", symbol: "€" },
+      { name: "Germany", code: "EUR", symbol: "€" },
+      { name: "Ghana", code: "GHS", symbol: "GH₵" },
+      { name: "Greece", code: "EUR", symbol: "€" },
+      { name: "Hong Kong", code: "HKD", symbol: "HK$" },
+      { name: "Hungary", code: "HUF", symbol: "Ft" },
+      { name: "Iceland", code: "ISK", symbol: "kr" },
+      { name: "India", code: "INR", symbol: "₹" },
+      { name: "Indonesia", code: "IDR", symbol: "Rp" },
+      { name: "Iran", code: "IRR", symbol: "﷼" },
+      { name: "Iraq", code: "IQD", symbol: "ع.د" },
+      { name: "Ireland", code: "EUR", symbol: "€" },
+      { name: "Israel", code: "ILS", symbol: "₪" },
+      { name: "Italy", code: "EUR", symbol: "€" },
+      { name: "Japan", code: "JPY", symbol: "¥" },
+      { name: "Jordan", code: "JOD", symbol: "JD" },
+      { name: "Kenya", code: "KES", symbol: "KSh" },
+      { name: "Kuwait", code: "KWD", symbol: "KD" },
+      { name: "Malaysia", code: "MYR", symbol: "RM" },
+      { name: "Maldives", code: "MVR", symbol: "Rf" },
+      { name: "Mexico", code: "MXN", symbol: "$" },
+      { name: "Morocco", code: "MAD", symbol: "MAD" },
+      { name: "Nepal", code: "NPR", symbol: "₨" },
+      { name: "Netherlands", code: "EUR", symbol: "€" },
+      { name: "New Zealand", code: "NZD", symbol: "NZ$" },
+      { name: "Nigeria", code: "NGN", symbol: "₦" },
+      { name: "Norway", code: "NOK", symbol: "kr" },
+      { name: "Oman", code: "OMR", symbol: "OMR" },
+      { name: "Pakistan", code: "PKR", symbol: "₨" },
+      { name: "Philippines", code: "PHP", symbol: "₱" },
+      { name: "Poland", code: "PLN", symbol: "zł" },
+      { name: "Portugal", code: "EUR", symbol: "€" },
+      { name: "Qatar", code: "QAR", symbol: "QR" },
+      { name: "Romania", code: "RON", symbol: "lei" },
+      { name: "Russia", code: "RUB", symbol: "₽" },
+      { name: "Saudi Arabia", code: "SAR", symbol: "SAR" },
+      { name: "Singapore", code: "SGD", symbol: "S$" },
+      { name: "South Africa", code: "ZAR", symbol: "R" },
+      { name: "South Korea", code: "KRW", symbol: "₩" },
+      { name: "Spain", code: "EUR", symbol: "€" },
+      { name: "Sri Lanka", code: "LKR", symbol: "LKR" },
+      { name: "Sweden", code: "SEK", symbol: "kr" },
+      { name: "Switzerland", code: "CHF", symbol: "CHF" },
+      { name: "Taiwan", code: "TWD", symbol: "NT$" },
+      { name: "Thailand", code: "THB", symbol: "฿" },
+      { name: "Turkey", code: "TRY", symbol: "₺" },
+      { name: "Ukraine", code: "UAH", symbol: "₴" },
+      { name: "United Arab Emirates", code: "AED", symbol: "AED" },
+      { name: "United Kingdom", code: "GBP", symbol: "£" },
+      { name: "United States", code: "USD", symbol: "$" },
+      { name: "Vietnam", code: "VND", symbol: "₫" }
+    ];
+
+    const DEFAULT_EXPENSE_CATEGORIES = [
+      "Food & Dining",
+      "Transport & Fuel",
+      "Housing & Rent",
+      "Bills & Utilities",
+      "Education & Tuition",
+      "Healthcare",
+      "Shopping",
+      "Savings & Investments"
+    ];
+
+    const DEFAULT_INCOME_CATEGORIES = [
+      "Salary",
+      "Business & Sales",
+      "Freelance",
+      "Allowance"
+    ];
+
+    const EXPENSE_COLORS = {
+      "Food & Dining": "#f59e0b",
+      "Transport & Fuel": "#06b6d4",
+      "Housing & Rent": "#8b5cf6",
+      "Bills & Utilities": "#ec4899",
+      "Education & Tuition": "#3b82f6",
+      "Healthcare": "#ef4444",
+      "Shopping": "#f97316",
+      "Savings & Investments": "#14b8a6"
+    };
+
+    const USER_KEY = "finledger_pro_user";
+    const TX_KEY = "finledger_pro_transactions";
+    const TRASH_KEY = "finledger_pro_trash";
+    const CUSTOM_CATS_KEY = "finledger_pro_custom_cats";
+
+    let tempRegPhoto = "";
+    let tempSettingsPhoto = "";
+    let selectedRegCountry = null;
+    let selectedSetCountry = null;
+    let dashBarInstance = null;
+    let fullBarInstance = null;
+    let pendingPermanentDeleteId = null;
+    let activeKpiBreakdownType = null;
+    let currentActiveTab = "view-dashboard";
+    let isLoggedIn = false;
+
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+    let selectedDateStr = "";
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderCountryList("reg", COUNTRIES);
+      renderCountryList("set", COUNTRIES);
+      initDefaultDate();
+      updateGreeting();
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("#regCountryPicker")) {
+          document.getElementById("regCountryDropdown").classList.remove("open");
+        }
+        if (!e.target.closest("#setCountryPicker")) {
+          document.getElementById("setCountryDropdown").classList.remove("open");
+        }
+        if (!e.target.closest("#categoryCustomSelect")) {
+          document.getElementById("categoryCustomSelect").classList.remove("open");
+        }
+        if (!e.target.closest("#entryDatePicker")) {
+          document.getElementById("entryDatePicker").classList.remove("open");
+        }
+        if (!e.target.closest(".three-dots-btn") && !e.target.closest(".card-action-menu")) {
+          document.querySelectorAll(".card-action-menu").forEach(m => m.classList.remove("open"));
+        }
+      });
+
+      // Handle Device / Browser Back Button cleanly
+      window.addEventListener("popstate", (event) => {
+        if (!isLoggedIn) return;
+
+        // If inside Settings full-slide subpage, return to Settings drawer
+        const sheet = document.getElementById("settingsSheet");
+        const overlay = document.getElementById("settingsOverlay");
+        if (overlay.classList.contains("open") && sheet.classList.contains("full-slide")) {
+          backToSettingsMenu();
+          history.pushState({ view: currentActiveTab }, "", "#app");
+          return;
+        }
+        if (overlay.classList.contains("open")) {
+          closeSettingsSheet();
+          history.pushState({ view: currentActiveTab }, "", "#app");
+          return;
+        }
+
+        if (currentActiveTab === "view-graph") {
+          const actBtn = document.querySelector('.nav-btn[data-target="view-transactions"]');
+          switchTab("view-transactions", actBtn, false);
+          history.pushState({ view: "view-transactions" }, "", "#activity");
+        } else if (currentActiveTab === "view-transactions") {
+          const dashBtn = document.querySelector('.nav-btn[data-target="view-dashboard"]');
+          switchTab("view-dashboard", dashBtn, false);
+          history.pushState({ view: "view-dashboard" }, "", "#dashboard");
+        } else if (currentActiveTab === "view-dashboard") {
+          // Exit browser / app directly without going back to Login screen
+          if (window.navigator && window.navigator.app && typeof window.navigator.app.exitApp === "function") {
+            window.navigator.app.exitApp();
+          } else {
+            window.open("", "_self");
+            window.close();
+          }
+        }
+      });
+
+      const savedUser = getUser();
+      if (savedUser && savedUser.username) {
+        updateAuthAvatarDisplay(savedUser.photo, savedUser.username);
+      }
+    });
+
+    function getUser() {
+      return JSON.parse(localStorage.getItem(USER_KEY) || "null");
+    }
+
+    function saveUser(userObj) {
+      localStorage.setItem(USER_KEY, JSON.stringify(userObj));
+    }
+
+    function getTransactions() {
+      return JSON.parse(localStorage.getItem(TX_KEY) || "[]");
+    }
+
+    function saveTransactions(list) {
+      localStorage.setItem(TX_KEY, JSON.stringify(list));
+    }
+
+    function getTrash() {
+      return JSON.parse(localStorage.getItem(TRASH_KEY) || "[]");
+    }
+
+    function saveTrash(list) {
+      localStorage.setItem(TRASH_KEY, JSON.stringify(list));
+    }
+
+    function getCustomCategories() {
+      return JSON.parse(localStorage.getItem(CUSTOM_CATS_KEY) || '{"income":[],"expense":[]}');
+    }
+
+    function saveCustomCategories(obj) {
+      localStorage.setItem(CUSTOM_CATS_KEY, JSON.stringify(obj));
+    }
+
+    /* ---------------- KPI TAP SINGLE-LINE DATE-SORTED BREAKDOWN ---------------- */
+    function toggleKpiBreakdown(type) {
+      const box = document.getElementById("kpiBreakdownBox");
+      if (activeKpiBreakdownType === type && box.classList.contains("open")) {
+        closeKpiBreakdown();
+        return;
+      }
+      activeKpiBreakdownType = type;
+      renderKpiBreakdown();
+      box.classList.add("open");
+    }
+
+    function closeKpiBreakdown() {
+      activeKpiBreakdownType = null;
+      document.getElementById("kpiBreakdownBox").classList.remove("open");
+    }
+
+    function renderKpiBreakdown() {
+      if (!activeKpiBreakdownType) return;
+      const user = getUser() || { currencySymbol: "$", currencyCode: "USD" };
+      const txs = getTransactions()
+        .filter(tx => tx.type === activeKpiBreakdownType)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      document.getElementById("kpiBreakdownTitle").textContent =
+        activeKpiBreakdownType === "income" ? "Income Details (Date Order)" : "Expense Details (Date Order)";
+
+      const listEl = document.getElementById("kpiBreakdownList");
+      if (!txs.length) {
+        listEl.innerHTML = `<div style="font-size:11.5px; color:#8b9bb4; padding:4px 2px;">No records available</div>`;
+        return;
+      }
+
+      const colorClass = activeKpiBreakdownType === "income" ? "amount-income" : "amount-expense";
+      const sign = activeKpiBreakdownType === "income" ? "+" : "-";
+
+      listEl.innerHTML = txs.map(tx => `
+        <div class="kpi-line-item">
+          <div class="kpi-line-left">
+            <span class="kpi-line-date">${tx.date}</span>
+            <span class="kpi-line-cat">${tx.category}</span>
+          </div>
+          <span class="kpi-line-amt ${colorClass}">${sign} ${formatCurrency(tx.amount, user.currencySymbol)}</span>
+        </div>
+      `).join("");
+    }
+
+    /* ---------------- ADD ENTRY TOGGLE, RESET & VALIDATION ---------------- */
+    function toggleEntryFormForType(type) {
+      const wrap = document.getElementById("addEntryFieldsWrap");
+      const currentType = document.getElementById("entryType").value;
+
+      // Tapping the same active type button again hides the form
+      if (wrap.classList.contains("open") && currentType === type) {
+        collapseEntryForm();
+        return;
+      }
+
+      document.getElementById("entryType").value = type;
+      document.getElementById("entryErrorText").textContent = "";
+      document.getElementById("btnSelectIncome").classList.toggle("active", type === "income");
+      document.getElementById("btnSelectExpense").classList.toggle("active", type === "expense");
+      wrap.classList.add("open");
+      renderCategoryOptions(type);
+    }
+
+    function collapseEntryForm() {
+      document.getElementById("entryType").value = "";
+      document.getElementById("entryErrorText").textContent = "";
+      document.getElementById("entryAmount").value = "";
+      document.getElementById("entryNote").value = "";
+      document.getElementById("btnSelectIncome").classList.remove("active");
+      document.getElementById("btnSelectExpense").classList.remove("active");
+      document.getElementById("addEntryFieldsWrap").classList.remove("open");
+    }
+
+    function renderCategoryOptions(type, preselectCat = null) {
+      const customObj = getCustomCategories();
+      const baseList = type === "income" ? DEFAULT_INCOME_CATEGORIES : DEFAULT_EXPENSE_CATEGORIES;
+      const extraList = customObj[type] || [];
+      const fullList = [...baseList, ...extraList];
+
+      const chosen = preselectCat || fullList[0];
+      document.getElementById("entryCategory").value = chosen;
+      document.getElementById("categorySelectedLabel").textContent = chosen;
+
+      const menu = document.getElementById("categoryMenuList");
+      const itemsHtml = fullList.map(cat => `
+        <div class="custom-select-option ${cat === chosen ? "selected" : ""}" data-value="${cat}" onclick="chooseCategoryOption('${cat.replace(/'/g, "\\'")}')">
+          <span>${cat}</span>
+        </div>
+      `).join("");
+
+      const manualOptionHtml = `
+        <div class="custom-select-option manual-cat-opt" onclick="openManualCategoryModal()">
+          <span>+ Custom Category Name</span>
+        </div>
+      `;
+
+      menu.innerHTML = itemsHtml + manualOptionHtml;
+    }
+
+    function chooseCategoryOption(cat) {
+      document.getElementById("entryCategory").value = cat;
+      document.getElementById("categorySelectedLabel").textContent = cat;
+      document.getElementById("entryErrorText").textContent = "";
+      document.querySelectorAll("#categoryCustomSelect .custom-select-option").forEach(opt => {
+        opt.classList.toggle("selected", opt.dataset.value === cat);
+      });
+      document.getElementById("categoryCustomSelect").classList.remove("open");
+    }
+
+    function openManualCategoryModal() {
+      document.getElementById("categoryCustomSelect").classList.remove("open");
+      const modal = document.getElementById("manualCategoryModal");
+      const input = document.getElementById("manualCategoryInput");
+      input.value = "";
+      modal.classList.add("open");
+      setTimeout(() => {
+        input.focus();
+        input.click();
+      }, 60);
+    }
+
+    function closeManualCategoryModal() {
+      document.getElementById("manualCategoryModal").classList.remove("open");
+    }
+
+    function confirmManualCategory() {
+      const val = document.getElementById("manualCategoryInput").value.trim();
+      const type = document.getElementById("entryType").value || "expense";
+      if (!val) return;
+
+      const customObj = getCustomCategories();
+      if (!customObj[type].includes(val)) {
+        customObj[type].push(val);
+        saveCustomCategories(customObj);
+      }
+
+      closeManualCategoryModal();
+      renderCategoryOptions(type, val);
+    }
+
+    /* ---------------- SETTINGS PORTRAIT RIGHT-HALF DRAWER & FULL-SLIDE ---------------- */
+    function openSettingsSheet() {
+      closeAllPopups();
+      backToSettingsMenu();
+      document.getElementById("settingsOverlay").classList.add("open");
+      document.getElementById("settingsNavBtn").classList.add("active");
+    }
+
+    function closeSettingsSheet() {
+      document.getElementById("settingsOverlay").classList.remove("open");
+      document.getElementById("settingsNavBtn").classList.remove("active");
+      backToSettingsMenu();
+    }
+
+    function handleOverlayClick(e) {
+      if (e.target.id === "settingsOverlay") {
+        closeSettingsSheet();
+      }
+    }
+
+    function openSettingsDetail(detailId, titleText) {
+      const sheet = document.getElementById("settingsSheet");
+      sheet.classList.add("full-slide");
+
+      document.getElementById("settingsMenuView").style.display = "none";
+      document.getElementById("settingsDetailWrapper").style.display = "flex";
+      document.getElementById("settingsDetailTitle").textContent = titleText;
+
+      document.querySelectorAll(".settings-detail-view").forEach(v => v.classList.remove("active"));
+      document.getElementById(detailId).classList.add("active");
+    }
+
+    function backToSettingsMenu() {
+      const sheet = document.getElementById("settingsSheet");
+      sheet.classList.remove("full-slide");
+
+      document.getElementById("settingsDetailWrapper").style.display = "none";
+      document.querySelectorAll(".settings-detail-view").forEach(v => v.classList.remove("active"));
+      document.getElementById("settingsMenuView").style.display = "flex";
+    }
+
+    /* ---------------- CUSTOM CALENDAR ---------------- */
+    function formatISO(y, m, d) {
+      const mm = String(m + 1).padStart(2, "0");
+      const dd = String(d).padStart(2, "0");
+      return `${y}-${mm}-${dd}`;
+    }
+
+    function initDefaultDate() {
+      const now = new Date();
+      calYear = now.getFullYear();
+      calMonth = now.getMonth();
+      selectedDateStr = formatISO(calYear, calMonth, now.getDate());
+      document.getElementById("entryDateValue").value = selectedDateStr;
+      document.getElementById("entryDateText").textContent = selectedDateStr;
+      renderCalendar();
+    }
+
+    function toggleCalendar() {
+      const wrap = document.getElementById("entryDatePicker");
+      const isOpen = wrap.classList.contains("open");
+      closeAllPopups();
+      if (!isOpen) {
+        wrap.classList.add("open");
+        renderCalendar();
+      }
+    }
+
+    function changeCalMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) {
+        calMonth = 11;
+        calYear -= 1;
+      } else if (calMonth > 11) {
+        calMonth = 0;
+        calYear += 1;
+      }
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const monthNames = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      document.getElementById("calMonthYear").textContent = `${monthNames[calMonth]} ${calYear}`;
+
+      const firstDayIndex = new Date(calYear, calMonth, 1).getDay();
+      const totalDays = new Date(calYear, calMonth + 1, 0).getDate();
+      const grid = document.getElementById("calDaysGrid");
+
+      let html = "";
+      for (let i = 0; i < firstDayIndex; i++) {
+        html += `<div class="cal-day empty"></div>`;
+      }
+      for (let d = 1; d <= totalDays; d++) {
+        const iso = formatISO(calYear, calMonth, d);
+        const isSel = iso === selectedDateStr ? "selected" : "";
+        html += `<button type="button" class="cal-day ${isSel}" onclick="pickCalendarDate('${iso}')">${d}</button>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function pickCalendarDate(iso) {
+      selectedDateStr = iso;
+      document.getElementById("entryDateValue").value = iso;
+      document.getElementById("entryDateText").textContent = iso;
+      document.getElementById("entryErrorText").textContent = "";
+      document.getElementById("entryDatePicker").classList.remove("open");
+      renderCalendar();
+    }
+
+    /* ---------------- CUSTOM DROPDOWNS ---------------- */
+    function closeAllPopups() {
+      document.querySelectorAll(".custom-select").forEach(el => el.classList.remove("open"));
+      document.getElementById("entryDatePicker").classList.remove("open");
+      document.querySelectorAll(".country-dropdown").forEach(el => el.classList.remove("open"));
+    }
+
+    function toggleCustomDropdown(id) {
+      const el = document.getElementById(id);
+      const isOpen = el.classList.contains("open");
+      closeAllPopups();
+      if (!isOpen) el.classList.add("open");
+    }
+
+    /* ---------------- PROFILE & AUTH ---------------- */
+    function updateGreeting() {
+      const hour = new Date().getHours();
+      let greet = "Good Morning";
+      if (hour >= 12 && hour < 17) {
+        greet = "Good Afternoon";
+      } else if (hour >= 17) {
+        greet = "Good Evening";
+      }
+      document.getElementById("timeGreeting").textContent = greet;
+    }
+
+    function getInitials(name) {
+      if (!name) return "FL";
+      return name.trim().slice(0, 2).toUpperCase();
+    }
+
+    function setAvatarContent(el, photoData, name) {
+      if (photoData) {
+        el.innerHTML = `<img src="${photoData}" alt="Profile" />`;
+      } else {
+        el.textContent = getInitials(name);
+      }
+    }
+
+    function updateAuthAvatarDisplay(photoData, name) {
+      setAvatarContent(document.getElementById("authAvatarBox"), photoData, name);
+    }
+
+    function updateAuthInitials() {
+      if (tempRegPhoto) return;
+      updateAuthAvatarDisplay("", document.getElementById("regUsername").value);
+    }
+
+    function previewAuthPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        tempRegPhoto = reader.result;
+        updateAuthAvatarDisplay(tempRegPhoto, document.getElementById("regUsername").value);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function switchAuthMode(mode) {
+      const loginForm = document.getElementById("loginForm");
+      const registerForm = document.getElementById("registerForm");
+      const title = document.getElementById("authTitle");
+      const subtitle = document.getElementById("authSubtitle");
+
+      document.getElementById("loginError").textContent = "";
+      document.getElementById("registerError").textContent = "";
+
+      if (mode === "register") {
+        loginForm.style.display = "none";
+        registerForm.style.display = "block";
+        title.textContent = "Create Account";
+        subtitle.textContent = "Set your profile, country, and currency";
+        updateAuthAvatarDisplay(tempRegPhoto, document.getElementById("regUsername").value);
+      } else {
+        registerForm.style.display = "none";
+        loginForm.style.display = "block";
+        title.textContent = "Sign In";
+        subtitle.textContent = "Access your personal budget workspace";
+        const savedUser = getUser();
+        updateAuthAvatarDisplay(savedUser ? savedUser.photo : "", savedUser ? savedUser.username : "");
+      }
+    }
+
+    function toggleCountryDropdown(prefix) {
+      const dd = document.getElementById(`${prefix}CountryDropdown`);
+      const isOpen = dd.classList.contains("open");
+      closeAllPopups();
+      if (!isOpen) {
+        dd.classList.add("open");
+        const searchInput = document.getElementById(`${prefix}CountrySearch`);
+        searchInput.value = "";
+        filterCountries(prefix);
+        setTimeout(() => searchInput.focus(), 40);
+      }
+    }
+
+    function filterCountries(prefix) {
+      const query = document.getElementById(`${prefix}CountrySearch`).value.toLowerCase().trim();
+      const filtered = COUNTRIES.filter(c =>
+        c.name.toLowerCase().includes(query) || c.code.toLowerCase().includes(query)
+      );
+      renderCountryList(prefix, filtered);
+    }
+
+    function renderCountryList(prefix, list) {
+      const container = document.getElementById(`${prefix}CountryList`);
+      if (!list.length) {
+        container.innerHTML = `<div class="country-item" style="color:#8b9bb4; cursor:default;">No country found</div>`;
+        return;
+      }
+      container.innerHTML = list.map(c => `
+        <div class="country-item" onclick="selectCountry('${prefix}', '${c.name}', '${c.code}', '${c.symbol}')">
+          <span>${c.name}</span>
+          <span class="country-curr-tag">${c.code} (${c.symbol})</span>
+        </div>
+      `).join("");
+    }
+
+    function selectCountry(prefix, name, code, symbol) {
+      const countryObj = { name, code, symbol };
+      if (prefix === "reg") {
+        selectedRegCountry = countryObj;
+        document.getElementById("regCountryDisplay").value = name;
+        document.getElementById("regCurrency").value = `${code} (${symbol})`;
+        document.getElementById("regCountryDropdown").classList.remove("open");
+      } else if (prefix === "set") {
+        selectedSetCountry = countryObj;
+        document.getElementById("setCountryDisplay").value = name;
+        document.getElementById("setCurrency").value = `${code} (${symbol})`;
+        document.getElementById("setCountryDropdown").classList.remove("open");
+      }
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const username = document.getElementById("regUsername").value.trim();
+      const password = document.getElementById("regPassword").value;
+      const errEl = document.getElementById("registerError");
+
+      if (!username || !password) {
+        errEl.textContent = "Username and password are required.";
+        return;
+      }
+      if (!selectedRegCountry) {
+        errEl.textContent = "Please select a country.";
+        return;
+      }
+
+      const newUser = {
+        username,
+        password,
+        country: selectedRegCountry.name,
+        currencyCode: selectedRegCountry.code,
+        currencySymbol: selectedRegCountry.symbol,
+        photo: tempRegPhoto || ""
+      };
+
+      saveUser(newUser);
+      if (!localStorage.getItem(TX_KEY)) saveTransactions([]);
+      if (!localStorage.getItem(TRASH_KEY)) saveTrash([]);
+
+      errEl.textContent = "";
+      document.getElementById("loginUsername").value = username;
+      document.getElementById("loginPassword").value = "";
+      switchAuthMode("login");
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById("loginUsername").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const errEl = document.getElementById("loginError");
+      const savedUser = getUser();
+
+      if (!savedUser) {
+        errEl.textContent = "No account found. Please register first.";
+        return;
+      }
+
+      if (savedUser.username === username && savedUser.password === password) {
+        errEl.textContent = "";
+        enterApp(savedUser);
+      } else {
+        errEl.textContent = "Invalid username or password.";
+      }
+    }
+
+    function enterApp(user) {
+      isLoggedIn = true;
+      currentActiveTab = "view-dashboard";
+      document.getElementById("authScreen").style.display = "none";
+      document.getElementById("appShell").style.display = "block";
+      document.getElementById("bottomNav").style.display = "flex";
+
+      history.replaceState({ view: "view-dashboard" }, "", "#dashboard");
+      history.pushState({ view: "view-dashboard" }, "", "#dashboard");
+
+      refreshProfileUI(user);
+      refreshAllViews();
+    }
+
+    function logoutUser() {
+      isLoggedIn = false;
+      closeSettingsSheet();
+      const user = getUser();
+      document.getElementById("appShell").style.display = "none";
+      document.getElementById("bottomNav").style.display = "none";
+      document.getElementById("authScreen").style.display = "flex";
+      document.getElementById("loginPassword").value = "";
+      if (user) {
+        document.getElementById("loginUsername").value = user.username;
+        updateAuthAvatarDisplay(user.photo, user.username);
+      }
+      switchAuthMode("login");
+    }
+
+    function refreshProfileUI(user) {
+      updateGreeting();
+      document.getElementById("dashUsername").textContent = user.username;
+      document.getElementById("dashCountry").textContent = user.country;
+      document.getElementById("dashCurrency").textContent = `${user.currencyCode} (${user.currencySymbol})`;
+      setAvatarContent(document.getElementById("dashAvatarBox"), user.photo, user.username);
+
+      tempSettingsPhoto = user.photo || "";
+      document.getElementById("setUsername").value = user.username;
+      document.getElementById("setPassword").value = user.password || "";
+      setAvatarContent(document.getElementById("setAvatarPreview"), tempSettingsPhoto, user.username);
+
+      document.getElementById("setCountryDisplay").value = user.country;
+      document.getElementById("setCurrency").value = `${user.currencyCode} (${user.currencySymbol})`;
+      selectedSetCountry = {
+        name: user.country,
+        code: user.currencyCode,
+        symbol: user.currencySymbol
+      };
+    }
+
+    function previewSettingsPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        tempSettingsPhoto = reader.result;
+        const nameVal = document.getElementById("setUsername").value;
+        setAvatarContent(document.getElementById("setAvatarPreview"), tempSettingsPhoto, nameVal);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveProfileSettings() {
+      const user = getUser();
+      if (!user) return;
+      const newName = document.getElementById("setUsername").value.trim();
+      const newPass = document.getElementById("setPassword").value;
+      const msgEl = document.getElementById("profileSaveMsg");
+
+      if (!newName) return;
+
+      user.username = newName;
+      if (newPass) user.password = newPass;
+      user.photo = tempSettingsPhoto;
+      saveUser(user);
+      refreshProfileUI(user);
+      msgEl.textContent = "Profile updated.";
+      setTimeout(() => { msgEl.textContent = ""; }, 2200);
+    }
+
+    function saveRegionSettings() {
+      const user = getUser();
+      if (!user) return;
+      const msgEl = document.getElementById("regionSaveMsg");
+
+      if (selectedSetCountry) {
+        user.country = selectedSetCountry.name;
+        user.currencyCode = selectedSetCountry.code;
+        user.currencySymbol = selectedSetCountry.symbol;
+      }
+      saveUser(user);
+      refreshProfileUI(user);
+      refreshAllViews();
+      msgEl.textContent = "Country and currency updated.";
+      setTimeout(() => { msgEl.textContent = ""; }, 2200);
+    }
+
+    /* ---------------- NAVIGATION, ENTRY, TRASH & RESTORE ---------------- */
+    function switchTab(viewId, btnEl, pushHist = true) {
+      closeSettingsSheet();
+      closeAllPopups();
+      currentActiveTab = viewId;
+
+      document.querySelectorAll(".view-section").forEach(sec => sec.classList.remove("active"));
+      document.getElementById(viewId).classList.add("active");
+
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      const targetBtn = btnEl || document.querySelector(`.nav-btn[data-target="${viewId}"]`);
+      if (targetBtn) targetBtn.classList.add("active");
+
+      if (pushHist && isLoggedIn) {
+        history.pushState({ view: viewId }, "", `#${viewId.replace("view-", "")}`);
+      }
+
+      refreshAllViews();
+    }
+
+    function addEntry(e) {
+      e.preventDefault();
+      const errEl = document.getElementById("entryErrorText");
+      const date = document.getElementById("entryDateValue").value.trim();
+      const type = document.getElementById("entryType").value.trim();
+      const category = document.getElementById("entryCategory").value.trim();
+      const amountRaw = document.getElementById("entryAmount").value.trim();
+      const amount = parseFloat(amountRaw);
+      const note = document.getElementById("entryNote").value.trim();
+
+      // Validate all fields except Note
+      if (!date || !type || !category || !amountRaw || isNaN(amount) || amount <= 0) {
+        errEl.textContent = "Please fill in all required fields.";
+        return;
+      }
+
+      errEl.textContent = "";
+
+      const list = getTransactions();
+      list.unshift({
+        id: Date.now(),
+        date,
+        type,
+        category,
+        note: note || "-",
+        amount
+      });
+
+      saveTransactions(list);
+      collapseEntryForm();
+      refreshAllViews();
+    }
+
+    function toggleCardMenu(e, id) {
+      e.stopPropagation();
+      const targetMenu = document.getElementById(`cardMenu-${id}`);
+      const alreadyOpen = targetMenu.classList.contains("open");
+      document.querySelectorAll(".card-action-menu").forEach(m => m.classList.remove("open"));
+      if (!alreadyOpen) targetMenu.classList.add("open");
+    }
+
+    function moveToTrash(id) {
+      const list = getTransactions();
+      const idx = list.findIndex(item => item.id === id);
+      if (idx === -1) return;
+
+      const target = list[idx];
+      const remaining = list.filter(item => item.id !== id);
+      const trash = getTrash();
+
+      trash.unshift({
+        ...target,
+        originalIndex: idx
+      });
+
+      saveTransactions(remaining);
+      saveTrash(trash);
+      refreshAllViews();
+    }
+
+    function restoreFromTrash(id) {
+      const trash = getTrash();
+      const target = trash.find(item => item.id === id);
+      if (!target) return;
+
+      const remainingTrash = trash.filter(item => item.id !== id);
+      const list = getTransactions();
+
+      const { originalIndex, ...cleanTx } = target;
+      const insertPos = typeof originalIndex === "number"
+        ? Math.min(Math.max(0, originalIndex), list.length)
+        : 0;
+
+      list.splice(insertPos, 0, cleanTx);
+
+      saveTrash(remainingTrash);
+      saveTransactions(list);
+      refreshAllViews();
+    }
+
+    function openConfirmDeleteModal(id) {
+      pendingPermanentDeleteId = id;
+      document.getElementById("confirmDeleteModal").classList.add("open");
+    }
+
+    function closeConfirmDeleteModal() {
+      pendingPermanentDeleteId = null;
+      document.getElementById("confirmDeleteModal").classList.remove("open");
+    }
+
+    function confirmPermanentDelete() {
+      if (pendingPermanentDeleteId === null) return;
+      const remainingTrash = getTrash().filter(item => item.id !== pendingPermanentDeleteId);
+      saveTrash(remainingTrash);
+      closeConfirmDeleteModal();
+      refreshAllViews();
+    }
+
+    function formatCurrency(amount, symbol) {
+      return `${symbol} ${Number(amount).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      })}`;
+    }
+
+    function refreshAllViews() {
+      const user = getUser() || { currencySymbol: "$", currencyCode: "USD" };
+      const txs = getTransactions();
+      const trash = getTrash();
+
+      let totalIncome = 0;
+      let totalExpense = 0;
+      const expenseCategoryTotals = {};
+
+      txs.forEach(tx => {
+        const amt = Number(tx.amount);
+        if (tx.type === "income") {
+          totalIncome += amt;
+        } else {
+          totalExpense += amt;
+          expenseCategoryTotals[tx.category] = (expenseCategoryTotals[tx.category] || 0) + amt;
+        }
+      });
+
+      const balance = totalIncome - totalExpense;
+
+      document.getElementById("kpiIncome").textContent = formatCurrency(totalIncome, user.currencySymbol);
+      document.getElementById("kpiExpense").textContent = formatCurrency(totalExpense, user.currencySymbol);
+      document.getElementById("kpiBalance").textContent = formatCurrency(balance, user.currencySymbol);
+      document.getElementById("trashBadgeCount").textContent = String(trash.length);
+
+      if (activeKpiBreakdownType) {
+        renderKpiBreakdown();
+      }
+
+      // Render Uniform Equal-Size Activity Cards
+      const cardsContainer = document.getElementById("activityCardsContainer");
+      if (!txs.length) {
+        cardsContainer.innerHTML = `<div style="text-align:center; color:#8b9bb4; padding:22px; font-size:13px;">No active records</div>`;
+      } else {
+        cardsContainer.innerHTML = txs.map(tx => `
+          <div class="tx-card">
+            <button type="button" class="three-dots-btn" onclick="toggleCardMenu(event, ${tx.id})" aria-label="More options">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+              </svg>
+            </button>
+
+            <div class="card-action-menu" id="cardMenu-${tx.id}">
+              <button type="button" class="card-action-item" onclick="moveToTrash(${tx.id})">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+                <span>Delete</span>
+              </button>
+            </div>
+
+            <div class="tx-date-row">${tx.date}</div>
+            <div class="tx-main-row">
+              <div class="tx-left-info">
+                <span class="pill ${tx.type === "income" ? "pill-income" : "pill-expense"}">${tx.type === "income" ? "Income" : "Expense"}</span>
+                <span class="tx-category-name">${tx.category}</span>
+              </div>
+              <div class="tx-amount-val ${tx.type === "income" ? "amount-income" : "amount-expense"}">
+                ${tx.type === "income" ? "+" : "-"} ${formatCurrency(tx.amount, user.currencySymbol)}
+              </div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      // Render Trash List Inside Settings Full-Slide Trash View
+      const trashContainer = document.getElementById("settingsTrashList");
+      if (!trash.length) {
+        trashContainer.innerHTML = `<div style="color:#8b9bb4; font-size:13px; text-align:center; padding:24px 10px;">Trash is empty</div>`;
+      } else {
+        trashContainer.innerHTML = trash.map(item => `
+          <div class="trash-card">
+            <div>
+              <div style="font-size:12px; color:#8b9bb4;">${item.date} • ${item.category}</div>
+              <div style="font-size:14px; font-weight:700; margin-top:3px;" class="${item.type === "income" ? "amount-income" : "amount-expense"}">
+                ${formatCurrency(item.amount, user.currencySymbol)}
+              </div>
+              ${item.note && item.note !== "-" ? `<div style="font-size:12px; color:#8b9bb4; margin-top:2px;">${item.note}</div>` : ""}
+            </div>
+            <div class="trash-actions">
+              <button type="button" class="btn-restore" onclick="restoreFromTrash(${item.id})">Restore</button>
+              <button type="button" class="btn-perm-del" onclick="openConfirmDeleteModal(${item.id})">Delete Permanently</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      renderBarCharts(totalIncome, totalExpense, expenseCategoryTotals, user.currencyCode);
+    }
+
+    function getExpenseColor(catName, index) {
+      if (EXPENSE_COLORS[catName]) return EXPENSE_COLORS[catName];
+      const palette = ["#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4", "#ec4899"];
+      return palette[index % palette.length];
+    }
+
+    function triggerFullBarTooltipAtIndex(index) {
+      if (!fullBarInstance) return;
+      const meta = fullBarInstance.getDatasetMeta(0);
+      if (!meta || !meta.data || !meta.data[index]) return;
+
+      const element = meta.data[index];
+      const pos = element.tooltipPosition();
+
+      fullBarInstance.setActiveElements([{ datasetIndex: 0, index }]);
+      fullBarInstance.tooltip.setActiveElements([{ datasetIndex: 0, index }], { x: pos.x, y: pos.y });
+      fullBarInstance.update();
+    }
+
+    function renderBarCharts(totalIncome, totalExpense, expenseCategoryTotals, currencyCode) {
+      if (dashBarInstance) dashBarInstance.destroy();
+      if (fullBarInstance) fullBarInstance.destroy();
+
+      const dashCtx = document.getElementById("dashBarChart").getContext("2d");
+      dashBarInstance = new Chart(dashCtx, {
+        type: "bar",
+        data: {
+          labels: ["Income", "Expense"],
+          datasets: [{
+            label: currencyCode,
+            data: [totalIncome, totalExpense],
+            backgroundColor: ["#10b981", "#ef4444"],
+            borderRadius: 6,
+            minBarLength: 10,
+            maxBarThickness: 64
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#cbd5e1", font: { weight: 600 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: "#8b9bb4" }, grid: { color: "rgba(148, 163, 184, 0.12)" } }
+          }
+        }
+      });
+
+      const expKeys = Object.keys(expenseCategoryTotals);
+      const expVals = Object.values(expenseCategoryTotals);
+      const expColors = expKeys.map((cat, i) => getExpenseColor(cat, i));
+
+      const labels = ["Total Income", ...expKeys];
+      const values = [totalIncome, ...expVals];
+      const colors = ["#10b981", ...expColors];
+
+      const fullCanvas = document.getElementById("fullBarChart");
+      const fullCtx = fullCanvas.getContext("2d");
+
+      fullBarInstance = new Chart(fullCtx, {
+        type: "bar",
+        data: {
+          labels: labels,
+          datasets: [{
+            label: currencyCode,
+            data: values,
+            backgroundColor: colors,
+            borderRadius: 6,
+            minBarLength: 12,
+            maxBarThickness: 52
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: "index",
+            intersect: false
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              enabled: true
+            }
+          },
+          scales: {
+            x: {
+              ticks: {
+                color: "#cbd5e1",
+                font: { size: 11.5, weight: 600 },
+                minRotation: 90,
+                maxRotation: 90,
+                autoSkip: false
+              },
+              grid: { display: false }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { color: "#8b9bb4" },
+              grid: { color: "rgba(148, 163, 184, 0.12)" }
+            }
+          }
+        }
+      });
+
+      fullCanvas.onclick = (evt) => {
+        if (!fullBarInstance) return;
+        const rect = fullCanvas.getBoundingClientRect();
+        const x = evt.clientX - rect.left;
+        const xScale = fullBarInstance.scales.x;
+        if (!xScale) return;
+
+        let closestIdx = 0;
+        let minDist = Infinity;
+        labels.forEach((_, idx) => {
+          const pixelX = xScale.getPixelForTick(idx);
+          const dist = Math.abs(x - pixelX);
+          if (dist < minDist) {
+            minDist = dist;
+            closestIdx = idx;
+          }
+        });
+
+        triggerFullBarTooltipAtIndex(closestIdx);
+      };
+    }
+  </script>
+</body>
+</html>
